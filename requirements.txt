@@ -1,0 +1,30 @@
+# Multi-Cloud MCP Security Scanner Dependencies
+
+# Web Framework
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+pydantic==2.5.0
+
+# OpenAI
+openai==1.12.0
+
+# AWS
+boto3==1.34.0
+botocore==1.34.0
+
+# GCP
+google-cloud-storage==2.14.0
+google-cloud-resource-manager==1.12.0
+google-cloud-compute==1.16.0
+google-auth==2.27.0
+
+# Database
+psycopg2-binary==2.9.9
+
+# Utilities
+python-dotenv==1.0.0
+python-multipart==0.0.6
+
+# Optional: Code scanning for API keys
+# truffleHog==3.63.0
+# detect-secrets==1.4.0
