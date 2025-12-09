@@ -2,6 +2,7 @@
 import asyncio
 import json
 import os
+import sys  # ADD THIS IMPORT
 from dotenv import load_dotenv
 
 # MCP Server Imports
@@ -13,6 +14,8 @@ import mcp.server.stdio # For running as a stdio server
 # ADK Tool Imports
 from google.adk.tools.function_tool import FunctionTool
 from google.adk.tools.load_web_page import load_web_page # Example ADK tool
+from Reconnaissance.tool import subdomain_discovery_tool
+
 # ADK <-> MCP Conversion Utility
 from google.adk.tools.mcp_tool.conversion_utils import adk_to_mcp_tool_type
 
@@ -22,13 +25,13 @@ load_dotenv() # Create a .env file in the same directory if needed
 # --- Prepare the ADK Tool ---
 # Instantiate the ADK tool you want to expose.
 # This tool will be wrapped and called by the MCP server.
-print("Initializing ADK load_web_page tool...")
-adk_tool_to_expose = FunctionTool(load_web_page)
-print(f"ADK tool '{adk_tool_to_expose.name}' initialized and ready to be exposed via MCP.")
+print("Initializing ADK subdomain_discovery_tool...", file=sys.stderr)
+adk_tool_to_expose = FunctionTool(subdomain_discovery_tool)
+print(f"ADK tool '{adk_tool_to_expose.name}' initialized and ready to be exposed via MCP.", file=sys.stderr)
 # --- End ADK Tool Prep ---
 
 # --- MCP Server Setup ---
-print("Creating MCP Server instance...")
+print("Creating MCP Server instance...", file=sys.stderr)
 # Create a named MCP Server instance using the mcp.server library
 app = Server("adk-tool-exposing-mcp-server")
 
@@ -36,10 +39,10 @@ app = Server("adk-tool-exposing-mcp-server")
 @app.list_tools()
 async def list_mcp_tools() -> list[mcp_types.Tool]:
     """MCP handler to list tools this server exposes."""
-    print("MCP Server: Received list_tools request.")
+    print("MCP Server: Received list_tools request.", file=sys.stderr)
     # Convert the ADK tool's definition to the MCP Tool schema format
     mcp_tool_schema = adk_to_mcp_tool_type(adk_tool_to_expose)
-    print(f"MCP Server: Advertising tool: {mcp_tool_schema.name}")
+    print(f"MCP Server: Advertising tool: {mcp_tool_schema.name}", file=sys.stderr)
     return [mcp_tool_schema]
 
 # Implement the MCP server's handler to execute a tool call
@@ -48,7 +51,7 @@ async def call_mcp_tool(
     name: str, arguments: dict
 ) -> list[mcp_types.Content]: # MCP uses mcp_types.Content
     """MCP handler to execute a tool call requested by an MCP client."""
-    print(f"MCP Server: Received call_tool request for '{name}' with args: {arguments}")
+    print(f"MCP Server: Received call_tool request for '{name}' with args: {arguments}", file=sys.stderr)
 
     # Check if the requested tool name matches our wrapped ADK tool
     if name == adk_tool_to_expose.name:
@@ -62,7 +65,7 @@ async def call_mcp_tool(
                 args=arguments,
                 tool_context=None,
             )
-            print(f"MCP Server: ADK tool '{name}' executed. Response: {adk_tool_response}")
+            print(f"MCP Server: ADK tool '{name}' executed. Response: {adk_tool_response}", file=sys.stderr)
 
             # Format the ADK tool's response (often a dict) into an MCP-compliant format.
             # Here, we serialize the response dictionary as a JSON string within TextContent.
@@ -72,13 +75,13 @@ async def call_mcp_tool(
             return [mcp_types.TextContent(type="text", text=response_text)]
 
         except Exception as e:
-            print(f"MCP Server: Error executing ADK tool '{name}': {e}")
+            print(f"MCP Server: Error executing ADK tool '{name}': {e}", file=sys.stderr)
             # Return an error message in MCP format
             error_text = json.dumps({"error": f"Failed to execute tool '{name}': {str(e)}"})
             return [mcp_types.TextContent(type="text", text=error_text)]
     else:
         # Handle calls to unknown tools
-        print(f"MCP Server: Tool '{name}' not found/exposed by this server.")
+        print(f"MCP Server: Tool '{name}' not found/exposed by this server.", file=sys.stderr)
         error_text = json.dumps({"error": f"Tool '{name}' not implemented by this server."})
         return [mcp_types.TextContent(type="text", text=error_text)]
 
@@ -87,7 +90,7 @@ async def run_mcp_stdio_server():
     """Runs the MCP server, listening for connections over standard input/output."""
     # Use the stdio_server context manager from the mcp.server.stdio library
     async with mcp.server.stdio.stdio_server() as (read_stream, write_stream):
-        print("MCP Stdio Server: Starting handshake with client...")
+        print("MCP Stdio Server: Starting handshake with client...", file=sys.stderr)
         await app.run(
             read_stream,
             write_stream,
@@ -101,16 +104,16 @@ async def run_mcp_stdio_server():
                 ),
             ),
         )
-        print("MCP Stdio Server: Run loop finished or client disconnected.")
+        print("MCP Stdio Server: Run loop finished or client disconnected.", file=sys.stderr)
 
 if __name__ == "__main__":
-    print("Launching MCP Server to expose ADK tools via stdio...")
+    print("Launching MCP Server to expose ADK tools via stdio...", file=sys.stderr)
     try:
         asyncio.run(run_mcp_stdio_server())
     except KeyboardInterrupt:
-        print("\nMCP Server (stdio) stopped by user.")
+        print("\nMCP Server (stdio) stopped by user.", file=sys.stderr)
     except Exception as e:
-        print(f"MCP Server (stdio) encountered an error: {e}")
+        print(f"MCP Server (stdio) encountered an error: {e}", file=sys.stderr)
     finally:
-        print("MCP Server (stdio) process exiting.")
+        print("MCP Server (stdio) process exiting.", file=sys.stderr)
 # --- End MCP Server ---

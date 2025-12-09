@@ -13,18 +13,21 @@ if PATH_TO_YOUR_MCP_SERVER_SCRIPT == "../server/server.py":
     # Optionally, raise an error if the path is critical
 
 root_agent = LlmAgent(
-    model='gemini-2.0-flash',
+    model='gemini-2.5-flash',
     name='web_reader_mcp_client_agent',
-    instruction="Use the 'load_web_page' tool to fetch content from a URL provided by the user.",
+    instruction="First get the domain from user's url or link, then Use the 'subdomain_discovery_tool' tool to fetch subdomain from a URL provided by the user.",
     tools=[
         McpToolset(
             connection_params=StdioConnectionParams(
                 server_params = StdioServerParameters(
                     command='python3', # Command to run your MCP server script
                     args=[PATH_TO_YOUR_MCP_SERVER_SCRIPT], # Argument is the path to the script
-                )
-            )
-            # tool_filter=['load_web_page'] # Optional: ensure only specific tools are loaded
-        )
+                ),
+                timeout = 1000,
+            ),
+            tool_filter=['subdomain_discovery_tool'] # Optional: ensure only specific tools are loaded
+            
+        ),
+        
     ],
 )

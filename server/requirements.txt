@@ -1,0 +1,7 @@
+ 
+requests
+knockpy
+dnspython 
+requests 
+colorama 
+tqdm
